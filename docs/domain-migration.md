@@ -1,61 +1,72 @@
 # Domain migration: aitechglobalolutions.com → aitechglobalsolutions.com
 
-Branch: `fix/correct-domain-and-business-email` (committed locally, **not pushed**).
+Branch: `fix/correct-domain-and-business-email`
 Canonical URL: `https://aitechglobalsolutions.com` (non-www). `www` redirects to it.
 
-> Pushing this branch to `main` changes the live custom domain right away, because the `CNAME` file sets it.
-> Do steps 4.1–4.3 **before** merging, or the site will be unreachable until DNS is ready.
+**Architecture decision (2026-12-20):** IONOS stays the registrar **and** DNS provider. Both business addresses already forward through IONOS. GitHub Pages hosts the website. SMTP2GO sends outgoing mail (setup pending). Cloudflare is **not** used.
+
+> Merging this branch to `main` switches the GitHub Pages custom domain, because the `CNAME` file sets it.
+> Change the IONOS DNS records (section 5) first, or at the same time.
 
 ---
 
-## 1. Existing architecture (as inspected on 2026-12-20)
+## 1. Existing architecture (inspected 2026-12-20)
 
 | Area | Finding |
 |---|---|
 | Stack | Static HTML + Tailwind CSS 3.4.17 (compiled to `assets/css/styles.css`). Shared head/header/footer are copied into pages by `tools/sync-layout.py`. |
-| Hosting | GitHub Pages, repo `Pawanautomation/aitechglobalolutions.com`, public. |
-| Deployment | Pages "legacy" build (Jekyll) from branch `main`, folder `/`. Each push to `main` redeploys. No GitHub Actions workflows. |
-| Custom domain | `CNAME` = `aitechglobalolutions.com`. HTTPS certificate approved for apex + www (expires 2027-03-03). Enforce HTTPS on. |
-| Git remote | `https://github.com/Pawanautomation/aitechglobalolutions.com.git`. The repo **name** has the old spelling, but nothing depends on it functionally. **Not changed.** |
-| DNS (new domain) | Nameservers are still IONOS (`ns1101.ui-dns.com` etc.). Cloudflare is planned but not active yet. |
-| DNS (old domain) | Has an MX record `mailgw.ns36.com` (pref 10). No email addresses on the site used it. |
-| Email | The site showed **no** email addresses before this change. |
-| Contact form | `contact.html` posts to Web3Forms (`api.web3forms.com/submit`) with a public access key. The delivery inbox is set in the Web3Forms account, not in the repo. `assets/js/main.js` sends it in-page and falls back to a normal POST. |
-| CI/CD, tests | None. Build = `npm run build` (sync layout + compile CSS). |
-| Secrets | None in tracked files. `notes/` (holds the private Web3Forms account notes) and `peer-review/` are git-ignored. |
+| Repository | `https://github.com/Pawanautomation/aitechglobalolutions.com`, owner **`Pawanautomation`** (a personal user account, not an org). Public. Default branch `main`. |
+| Access | Account `pawanuk` is a collaborator with push rights but **not admin**. Pages settings (custom domain, Enforce HTTPS) and domain verification must be done signed in as **`Pawanautomation`**. |
+| Hosting / deploy | GitHub Pages, "legacy" Jekyll build from `main`, folder `/`. Every push to `main` redeploys. No GitHub Actions workflows. |
+| Pages domain (before) | `aitechglobalolutions.com`, HTTPS enforced, certificate for apex + www. |
+| Old domain (now) | **No longer under your control.** It resolves to a parking IP on `a/b.ns36.de` nameservers and 301-redirects to a Sedo "domain for sale" page. Because Pages still has it as the custom domain, `pawanautomation.github.io/aitechglobalolutions.com/` also redirects there. **The live site is currently unreachable.** |
+| New domain DNS (IONOS) | A `@` → `217.160.0.31`, AAAA `@` → `2001:8d8:100f:f000::200` (IONOS default/parking page). MX `mx00.ionos.co.uk` and `mx01.ionos.co.uk` (priority 10). TXT `v=spf1 include:_spf-eu.ionos.com ~all`. No `www` record found. |
+| Email | `info@` and `hr@aitechglobalsolutions.com` forward through IONOS (configured outside the repo). The site showed no addresses before this change. |
+| Contact form | `contact.html` posts to Web3Forms with a public access key. The delivery inbox is set in the Web3Forms account, not in the repo. |
+| CI/CD, tests | None. Build = `npm run build`. |
+| Secrets | None in tracked files. `notes/` and `peer-review/` are git-ignored. |
 
 ## 2. Changes implemented
 
-- Replaced every old-domain reference with `aitechglobalsolutions.com`: CNAME, `_config.yml`, `robots.txt`, `sitemap.xml`, canonical + `og:url` tags (generated from `SITE` in `tools/sync-layout.py`), the contact-form subject line, `package.json` name, README and `index.html.backup`.
-- Business email added (plain `mailto:` links; no private address anywhere):
+- Replaced every old-domain reference with `aitechglobalsolutions.com`: CNAME, `_config.yml`, `robots.txt`, `sitemap.xml`, canonical + `og:url` tags (generated from `SITE` in `tools/sync-layout.py`), the contact-form subject, `package.json` name, README and `index.html.backup`.
+- Business email (plain `mailto:` links; no private address anywhere):
   - Footer (every page): `info@aitechglobalsolutions.com`
-  - Contact page: new "Email us" block with `info@` (general) and `hr@` (recruitment)
-  - Careers page: text + button now go to `hr@aitechglobalsolutions.com` (subject "Careers enquiry")
+  - Contact page: "Email us" block with `info@` (general) and `hr@` (recruitment)
+  - Careers page: text + button go to `hr@aitechglobalsolutions.com`
   - Privacy page: data requests via `info@` or the contact page
-- Structured data: added `Organization` JSON-LD (url, logo, email, two contactPoints) to the home page head, generated by `tools/sync-layout.py`. There was no structured data before.
+- Home page: `Organization` JSON-LD with url, logo, email and two contactPoints.
 - `_config.yml`: `docs` excluded so this document is not published.
-- Rebuilt with `npm run build`.
 
-Not applicable or unchanged: no API endpoints, CORS, auth callbacks, env files, CI workflows or deploy scripts exist. Design, content and form behaviour are otherwise unchanged.
+There are no API endpoints, CORS, auth callbacks, env files, CI workflows or deploy scripts to update.
 
 ## 3. Files modified
 
 `CNAME`, `_config.yml`, `robots.txt`, `sitemap.xml`, `package.json`, `README.md`, `tools/sync-layout.py`, `partials/footer.html`, `index.html`, `services.html`, `our-work.html`, `about.html`, `careers.html`, `contact.html`, `privacy.html`, `404.html`, `index.html.backup`, plus new `docs/domain-migration.md`.
 
-## 4. Hosting provider configuration required (GitHub Pages)
+## 4. GitHub Pages configuration required (signed in as `Pawanautomation`)
 
-1. **Verify the new domain** (prevents takeover): GitHub → your profile **Settings → Pages → Add a domain** → `aitechglobalsolutions.com`. GitHub shows a TXT record. Add it in DNS, then click Verify. Keep the record afterwards.
-2. **Add the DNS records in section 5.**
-3. **Merge and push** this branch to `main`. The `CNAME` file switches the Pages custom domain. Confirm in repo **Settings → Pages → Custom domain** that it shows `aitechglobalsolutions.com` and the DNS check passes.
-4. Once the certificate is issued, tick **Enforce HTTPS**. GitHub says this can take up to 24 hours.
+1. **Verify the domain:** profile picture → **Settings → Pages → Add a domain** → `aitechglobalsolutions.com`. GitHub shows a TXT record. Add it at IONOS (5a), then click **Verify**. Keep the record afterwards.
+2. **Change the IONOS DNS records** in 5a.
+3. **Merge the PR** into `main`. The `CNAME` file sets the custom domain. In repo **Settings → Pages**, confirm the custom domain is `aitechglobalsolutions.com` and the DNS check passes. If it does not update, type it in and save.
+4. When the certificate is ready, tick **Enforce HTTPS**. GitHub says this can take up to 24 hours.
 5. GitHub redirects `www` → apex automatically when the apex is the custom domain and both records exist.
 
-## 5. DNS records (verified sources)
+## 5. DNS records at IONOS
 
-### 5a. Website on GitHub Pages: new domain
-Source: [GitHub Docs: Managing a custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)
+### 5a. Website (GitHub Pages)
+Source: [GitHub Docs: Managing a custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) and [Verifying your custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages).
 
-| Type | Name | Value |
+**Remove** (IONOS defaults; GitHub says to remove default records):
+
+| Type | Host | Value |
+|---|---|---|
+| A | `@` | `217.160.0.31` |
+| AAAA | `@` | `2001:8d8:100f:f000::200` |
+| any A/AAAA/CNAME | `www` | if IONOS shows one |
+
+**Add:**
+
+| Type | Host | Value |
 |---|---|---|
 | A | `@` | `185.199.108.153` |
 | A | `@` | `185.199.109.153` |
@@ -65,100 +76,88 @@ Source: [GitHub Docs: Managing a custom domain](https://docs.github.com/en/pages
 | AAAA | `@` | `2606:50c0:8001::153` |
 | AAAA | `@` | `2606:50c0:8002::153` |
 | AAAA | `@` | `2606:50c0:8003::153` |
-| CNAME | `www` | `pawanautomation.github.io` (the user domain, **without** the repo name) |
-| TXT | `_github-pages-challenge-Pawanautomation` | value shown by GitHub in step 4.1 (record name format from [GitHub Docs: Verifying your custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages)) |
+| CNAME | `www` | `pawanautomation.github.io` (the owner's user domain, **without** the repo name) |
+| TXT | `_github-pages-challenge-Pawanautomation` | value shown by GitHub in step 4.1 |
 
-GitHub also says: remove any default records the DNS provider adds for `@`/`www` (for example parking pages), and do not use wildcard records.
+If IONOS will not let you edit the `@` A/AAAA records, the domain is probably still attached to an IONOS website or parking product. In **Domains & SSL → (domain) → DNS / Usage**, choose to use your own DNS records or an external target. Do not change the MX or TXT records while doing this.
 
-If DNS is on Cloudflare, set these records to **DNS only (grey cloud)**. That is a recommendation, not from the docs above: a proxied record hides GitHub's IPs and can block GitHub's certificate issuance and DNS check.
+### 5b. Email: preserve as-is
 
-### 5b. Incoming mail: Cloudflare Email Routing (new domain)
-Source: [Cloudflare Docs: Email DNS records](https://developers.cloudflare.com/email-routing/setup/email-routing-dns-records/)
+Leave these records unchanged. They carry the IONOS forwarding for `info@` and `hr@`:
 
-Cloudflare adds these itself when you enable Email Routing. Let it add them rather than typing them:
-
-| Type | Name | Value |
+| Type | Host | Value |
 |---|---|---|
-| MX | `@` | `route1.mx.cloudflare.net` (priority assigned by Cloudflare) |
-| MX | `@` | `route2.mx.cloudflare.net` |
-| MX | `@` | `route3.mx.cloudflare.net` |
-| TXT (SPF) | `@` | `v=spf1 include:_spf.mx.cloudflare.net ~all` |
-| TXT (DKIM) | `cf2024-1._domainkey` | value provided by Cloudflare |
+| MX | `@` | `mx00.ionos.co.uk` (10) |
+| MX | `@` | `mx01.ionos.co.uk` (10) |
+| TXT (SPF) | `@` | `v=spf1 include:_spf-eu.ionos.com ~all` |
 
-There must be only **one** SPF record. Merge any others into it (see 5c).
+Also keep any other IONOS mail records you see, such as `autodiscover`, DKIM or `_dmarc`. Only the queries above were checked.
 
-### 5c. Outgoing mail: SMTP2GO (planned)
-The SMTP2GO documentation could not be read during this migration (HTTP 403), so **no values are given here**.
-In SMTP2GO → **Sending → Verified senders → Sender domains**, add `aitechglobalsolutions.com` and copy the exact DNS records it shows (they are account-specific CNAMEs for DKIM/return-path, plus any SPF include). If SMTP2GO asks for an SPF include, **merge** it into the single SPF record from 5b. Do not add a second SPF record.
-Add a DMARC record (`_dmarc` TXT) only after SPF and DKIM pass. Start in monitor mode (`p=none`).
+### 5c. Outgoing mail: SMTP2GO (pending)
+SMTP2GO's documentation could not be read for this migration (HTTP 403), so **no values are given**. In SMTP2GO → **Sending → Verified senders → Sender domains**, add `aitechglobalsolutions.com` and copy the exact records it shows into IONOS (account-specific CNAMEs for DKIM and return-path).
 
-### 5d. Old domain (only if you still control it)
-See section 6, "301 redirects".
+If SMTP2GO asks for an SPF include, **merge** it into the existing record. Never add a second SPF record. For example: `v=spf1 include:_spf-eu.ionos.com include:<value-from-SMTP2GO> ~all`.
+
+Add DMARC (`_dmarc` TXT) only after SPF and DKIM pass. Start with `p=none`.
 
 ## 6. External configuration still pending
 
 | # | Where | What |
 |---|---|---|
-| 1 | Cloudflare | Add site `aitechglobalsolutions.com` (Free plan). Cloudflare gives two nameservers. |
-| 2 | IONOS | Domain → Nameservers → use custom nameservers → enter the two Cloudflare nameservers. |
-| 3 | GitHub | Steps 4.1, 4.3 and 4.4. |
-| 4 | Cloudflare | DNS records in 5a. |
-| 5 | Cloudflare | Email → Email Routing → enable. Add destination address (your private Gmail; it is verified by an email link and stays out of the repo). Add routes `info@` → Gmail and `hr@` → Gmail. |
-| 6 | SMTP2GO | Create account, verify sender domain (5c), create SMTP user. Credentials go **only** into Thunderbird, never into this repo. |
-| 7 | Thunderbird | Add identities `info@` and `hr@` using the SMTP2GO SMTP server and port shown in the SMTP2GO dashboard. |
-| 8 | Web3Forms | Dashboard → form → change website URL to `aitechglobalsolutions.com/contact`. Optionally change the delivery address to `info@aitechglobalsolutions.com` once Email Routing works. |
-| 9 | Old domain | 301 redirect (below). |
-| 10 | Google Search Console (optional) | Add `aitechglobalsolutions.com`, submit `https://aitechglobalsolutions.com/sitemap.xml`. If the old domain is verified there, use **Change of Address**. |
+| 1 | GitHub (as `Pawanautomation`) | Domain verification (4.1). |
+| 2 | IONOS DNS | Records in 5a; keep 5b unchanged. |
+| 3 | GitHub | Merge the PR, confirm the custom domain, Enforce HTTPS (4.3–4.4). |
+| 4 | SMTP2GO | Account, sender domain (5c), SMTP user. Credentials go **only** into Thunderbird, never into this repo. |
+| 5 | Thunderbird | Identities `info@` and `hr@`, using the SMTP server and port from the SMTP2GO dashboard. |
+| 6 | Web3Forms | Change the form's website URL to `aitechglobalsolutions.com/contact`. Optionally deliver to `info@aitechglobalsolutions.com`. |
+| 7 | Google Search Console (optional) | Add the new domain and submit `https://aitechglobalsolutions.com/sitemap.xml`. |
 
-### 301 redirects from the old domain (preserving paths)
-GitHub Pages serves **one** custom domain per repo, so after the switch it stops serving `aitechglobalolutions.com`. To keep old links working:
-
-1. Add `aitechglobalolutions.com` to Cloudflare and switch its nameservers at IONOS. Before switching, copy across the MX record (`mailgw.ns36.com`) if you still use mail on it.
-2. Add a **proxied (orange cloud)** DNS record for `@` and for `www`. Cloudflare says Single Redirects require proxied records ([source](https://developers.cloudflare.com/rules/url-forwarding/)). Since there is no origin, use a placeholder such as `A @ 192.0.2.1` and `A www 192.0.2.1`. `192.0.2.1` is the RFC 5737 documentation address; the Cloudflare pages read did not state a placeholder value.
-3. Rules → Redirect Rules → Create rule (based on [Cloudflare example: redirect all requests to a different hostname](https://developers.cloudflare.com/rules/url-forwarding/examples/redirect-all-different-hostname/)):
-   - Request URL (wildcard): `http*://*aitechglobalolutions.com/*`
-   - Target URL: `https://aitechglobalsolutions.com/${3}`
-   - Status: **301**. Preserve query string: **on**.
-
-   Example: `https://www.aitechglobalolutions.com/careers?x=1` → `https://aitechglobalsolutions.com/careers?x=1`.
-   (The example's single-hostname pattern `http*://aitechglobalolutions.com/*` → `.../${2}` also works. Then add a second rule for `www`.)
-4. Keep the old domain registered and redirecting for at least 12 months.
+### Old domain and 301 redirects
+A path-preserving 301 needs control of the old domain's DNS. `aitechglobalolutions.com` is now parked and offered for sale on Sedo, so **redirects cannot be set up**. Old links will land on the Sedo page.
+If you buy it back, point its DNS to a redirect service that supports path-preserving 301s (for example, IONOS domain forwarding if it keeps the path, which you would need to confirm). Send `https://aitechglobalolutions.com/<path>` to `https://aitechglobalsolutions.com/<path>`. Do **not** add it back to GitHub Pages, which serves one custom domain per repo.
+Update any links you control (LinkedIn, CV, email signatures, directories) to the new domain.
 
 ## 7. Deployment instructions
 
-```bash
-cd aiTechGlobalSolutions.com
-git checkout fix/correct-domain-and-business-email
-npm run build              # must leave no changes (git status clean)
-git push -u origin fix/correct-domain-and-business-email
-# open a PR → merge into main ONLY after DNS (6.1–6.4) is in place
-```
-GitHub Pages redeploys from `main` within a few minutes.
+1. Review the PR. Run `npm run build` locally; it must leave `git status` clean.
+2. Do sections 4.1 and 5a.
+3. Merge the PR into `main`. GitHub Pages redeploys within minutes.
+4. Do sections 4.3–4.4, then the post-go-live checklist below.
 
 ## 8. Validation checklist
 
 Done locally:
-- [x] `npm run build` succeeds (layout synced to 8 pages, CSS compiled)
-- [x] No tests exist in the repo (none to run)
+- [x] `npm run build` succeeds and is idempotent
+- [x] No test suite exists
 - [x] Internal links and `#anchors` resolve on all pages
 - [x] All `mailto:` links are `info@`/`hr@aitechglobalsolutions.com`
 - [x] Home page JSON-LD parses as valid JSON
-- [x] `git grep -i aitechglobalolutions` → no matches in tracked files
+- [x] `git grep -i aitechglobalolutions` → no matches in tracked files (this document mentions the old domain on purpose)
 - [x] No Gmail address, SMTP credentials or passwords in tracked files
 
 After go-live:
 - [ ] `https://aitechglobalsolutions.com` loads with a valid certificate
-- [ ] `http://` and `https://www.` both 301 to `https://aitechglobalsolutions.com/`
-- [ ] Settings → Pages shows DNS check successful and Enforce HTTPS ticked
-- [ ] `https://aitechglobalsolutions.com/robots.txt` and `/sitemap.xml` show the new domain
-- [ ] Page source shows `<link rel="canonical" href="https://aitechglobalsolutions.com/...">`
-- [ ] Contact form submits and the message arrives; subject reads "New enquiry from aitechglobalsolutions.com"
-- [ ] Email to `info@` and `hr@` arrives in Gmail; a reply sent via Thunderbird/SMTP2GO passes SPF/DKIM (check "Show original" in Gmail)
-- [ ] Old domain paths 301 to the same path on the new domain
+- [ ] `http://…` and `https://www.…` 301 to `https://aitechglobalsolutions.com/`
+- [ ] `https://pawanautomation.github.io/aitechglobalolutions.com/` redirects to the new domain
+- [ ] Settings → Pages: DNS check successful, Enforce HTTPS ticked
+- [ ] `/robots.txt`, `/sitemap.xml` and page canonicals show the new domain
+- [ ] Contact form message arrives (subject "New enquiry from aitechglobalsolutions.com")
+- [ ] Mail to `info@` and `hr@` still forwards after the DNS change (MX untouched)
+- [ ] Mail sent via SMTP2GO passes SPF and DKIM (Gmail → "Show original")
 
 ## 9. Rollback
 
-- **Before merge:** `git checkout main && git branch -D fix/correct-domain-and-business-email`. Nothing live has changed.
-- **After merge:** `git revert -m 1 <merge-commit>` (or revert the commit) on `main` and push. The `CNAME` file goes back to `aitechglobalolutions.com`, and Pages switches back once the old domain's DNS points at GitHub again. Also confirm in Settings → Pages that the custom domain shows the old value.
-- **DNS:** At IONOS, set the nameservers back to the IONOS defaults. Take a screenshot of the existing IONOS DNS records for both domains before changing anything.
-- Email Routing, SMTP2GO and Web3Forms changes are independent and can be left in place.
+- **Before merge:** close the PR. Nothing live changes.
+- **After merge:** revert the merge commit on `main` and push. Restoring the old `CNAME` is not useful, because the old domain is no longer yours. Instead, in Settings → Pages, clear the custom domain so the site serves at `https://pawanautomation.github.io/aitechglobalolutions.com/`.
+- **DNS:** screenshot the IONOS DNS page before editing. To roll back, restore A `217.160.0.31` and AAAA `2001:8d8:100f:f000::200` and remove the GitHub records. Never touch MX/SPF.
+
+## Appendix: leftover published files (reviewed 2026-12-20, not deleted)
+
+| File | Contents | Sensitive? | Obsolete? |
+|---|---|---|---|
+| `alt.html` | Standalone logo-draft page (inline SVG) | No | Yes: design draft, publicly reachable |
+| `alt1.html` | Bare SVG of an animated logo draft, saved as `.html` | No | Yes |
+| `index copy.html` | Older version of the home page (Dec 2024): old nav, case-study text, loads the Tailwind CDN script | No (no emails, phones, keys) | Yes: duplicate content indexable by search engines, outdated messaging |
+| `index.html.backup` | Older home page; canonical tag points at the home page; references missing `/assets/images/hero-image.jpg`; loads the Tailwind CDN script | No | Yes: served as a download, not a page |
+
+Recommendation: delete all four in a follow-up commit, after this PR is merged.
