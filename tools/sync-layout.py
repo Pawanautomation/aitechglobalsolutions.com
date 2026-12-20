@@ -8,8 +8,20 @@ import pathlib
 import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SITE = "https://aitechglobalolutions.com"
+SITE = "https://aitechglobalsolutions.com"
 NAME = "AI Tech Global Solutions"
+INFO_EMAIL = "info@aitechglobalsolutions.com"
+HR_EMAIL = "hr@aitechglobalsolutions.com"
+ORG_JSONLD = (
+    '<script type="application/ld+json">'
+    '{"@context":"https://schema.org","@type":"Organization",'
+    f'"name":"{NAME}","url":"{SITE}/","logo":"{SITE}/assets/images/logo-static.svg",'
+    f'"email":"{INFO_EMAIL}",'
+    '"contactPoint":['
+    f'{{"@type":"ContactPoint","contactType":"customer support","email":"{INFO_EMAIL}"}},'
+    f'{{"@type":"ContactPoint","contactType":"recruitment","email":"{HR_EMAIL}"}}]}}'
+    '</script>'
+)
 
 # file: (title, description, canonical path or None)
 PAGES = {
@@ -63,6 +75,8 @@ def head_block(title, description, path):
         '<link rel="icon" href="/assets/images/favicon.svg" type="image/svg+xml">',
         '<link href="/assets/css/styles.css" rel="stylesheet">',
     ]
+    if path == "/":
+        lines.append(ORG_JSONLD)
     return "\n    ".join(lines)
 
 

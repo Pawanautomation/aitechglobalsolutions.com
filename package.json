@@ -1,5 +1,5 @@
 {
-  "name": "aitechglobalolutions-site",
+  "name": "aitechglobalsolutions-site",
   "private": true,
   "scripts": {
     "sync": "python tools/sync-layout.py",

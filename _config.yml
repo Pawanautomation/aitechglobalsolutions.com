@@ -1,4 +1,4 @@
-url: "https://aitechglobalolutions.com"
+url: "https://aitechglobalsolutions.com"
 exclude:
   - src
   - partials
@@ -6,3 +6,4 @@ exclude:
   - package.json
   - tailwind.config.js
   - README.md
+  - docs

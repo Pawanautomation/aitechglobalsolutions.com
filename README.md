@@ -1,4 +1,4 @@
-# aitechglobalolutions.com
+# aitechglobalsolutions.com
 
 Static site on GitHub Pages.
 
