@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://aitechglobalolutions.com/sitemap.xml
+Sitemap: https://aitechglobalsolutions.com/sitemap.xml
