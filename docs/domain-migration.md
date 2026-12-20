@@ -15,11 +15,11 @@ Canonical URL: `https://aitechglobalsolutions.com` (non-www). `www` redirects to
 | Area | Finding |
 |---|---|
 | Stack | Static HTML + Tailwind CSS 3.4.17 (compiled to `assets/css/styles.css`). Shared head/header/footer are copied into pages by `tools/sync-layout.py`. |
-| Repository | `https://github.com/Pawanautomation/aitechglobalolutions.com`, owner **`Pawanautomation`** (a personal user account, not an org). Public. Default branch `main`. |
+| Repository | `https://github.com/Pawanautomation/aitechglobalsolutions.com` (renamed from `aitechglobalolutions.com` on 2026-12-20; GitHub redirects the old URL), owner **`Pawanautomation`** (a personal user account, not an org). Public. Default branch `main`. |
 | Access | Account `pawanuk` is a collaborator with push rights but **not admin**. Pages settings (custom domain, Enforce HTTPS) and domain verification must be done signed in as **`Pawanautomation`**. |
 | Hosting / deploy | GitHub Pages, "legacy" Jekyll build from `main`, folder `/`. Every push to `main` redeploys. No GitHub Actions workflows. |
 | Pages domain (before) | `aitechglobalolutions.com`, HTTPS enforced, certificate for apex + www. |
-| Old domain (now) | **No longer under your control.** It resolves to a parking IP on `a/b.ns36.de` nameservers and 301-redirects to a Sedo "domain for sale" page. Because Pages still has it as the custom domain, `pawanautomation.github.io/aitechglobalolutions.com/` also redirects there. **The live site is currently unreachable.** |
+| Old domain (now) | **No longer under your control.** It resolves to a parking IP on `a/b.ns36.de` nameservers and 301-redirects to a Sedo "domain for sale" page. Because Pages still has it as the custom domain, the repo's `github.io` address also redirects there. **The live site is currently unreachable.** |
 | New domain DNS (IONOS) | A `@` → `217.160.0.31`, AAAA `@` → `2001:8d8:100f:f000::200` (IONOS default/parking page). MX `mx00.ionos.co.uk` and `mx01.ionos.co.uk` (priority 10). TXT `v=spf1 include:_spf-eu.ionos.com ~all`. No `www` record found. |
 | Email | `info@` and `hr@aitechglobalsolutions.com` forward through IONOS (configured outside the repo). The site showed no addresses before this change. |
 | Contact form | `contact.html` posts to Web3Forms with a public access key. The delivery inbox is set in the Web3Forms account, not in the repo. |
@@ -138,7 +138,7 @@ Done locally:
 After go-live:
 - [ ] `https://aitechglobalsolutions.com` loads with a valid certificate
 - [ ] `http://…` and `https://www.…` 301 to `https://aitechglobalsolutions.com/`
-- [ ] `https://pawanautomation.github.io/aitechglobalolutions.com/` redirects to the new domain
+- [ ] `https://pawanautomation.github.io/aitechglobalsolutions.com/` redirects to the new domain
 - [ ] Settings → Pages: DNS check successful, Enforce HTTPS ticked
 - [ ] `/robots.txt`, `/sitemap.xml` and page canonicals show the new domain
 - [ ] Contact form message arrives (subject "New enquiry from aitechglobalsolutions.com")
@@ -148,7 +148,7 @@ After go-live:
 ## 9. Rollback
 
 - **Before merge:** close the PR. Nothing live changes.
-- **After merge:** revert the merge commit on `main` and push. Restoring the old `CNAME` is not useful, because the old domain is no longer yours. Instead, in Settings → Pages, clear the custom domain so the site serves at `https://pawanautomation.github.io/aitechglobalolutions.com/`.
+- **After merge:** revert the merge commit on `main` and push. Restoring the old `CNAME` is not useful, because the old domain is no longer yours. Instead, in Settings → Pages, clear the custom domain so the site serves at `https://pawanautomation.github.io/aitechglobalsolutions.com/`.
 - **DNS:** screenshot the IONOS DNS page before editing. To roll back, restore A `217.160.0.31` and AAAA `2001:8d8:100f:f000::200` and remove the GitHub records. Never touch MX/SPF.
 
 ## Appendix: leftover published files (reviewed 2026-12-20, not deleted)
